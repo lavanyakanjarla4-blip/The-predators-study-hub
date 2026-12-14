@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Predator's Study Hub | IIT Foundation Learning Portal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e32',
+              900: '#0f172a',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-notes-area, #printable-notes-area * {
+        visibility: visible;
+      }
+      #printable-notes-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        color: black !important;
+        padding: 24px;
+      }
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4f46e5;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+  <!-- Toast / Message Notification Banner (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Confirmation Modal (Replaces confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="confirm-title" class="text-lg font-bold text-white mb-2">Confirm Action</h3>
+      <p id="confirm-message" class="text-slate-300 text-sm mb-6">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Creator Studio Password Modal (Replaces native prompt for iframe compatibility) -->
+  <div id="password-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="password-form" onsubmit="submitAdminPassword(event)" class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-white">Creator Studio Access</h3>
+          <p class="text-xs text-slate-400">Enter your secret password to manage courses &amp; lessons.</p>
+        </div>
+      </div>
+      <div>
+        <label for="admin-password-input" class="block text-xs font-semibold text-slate-300 mb-1.5">Secret Password</label>
+        <input id="admin-password-input" type="password" autocomplete="current-password" required placeholder="Enter secret password..."
+               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-400" />
+        <p id="password-error-msg" class="hidden text-xs text-rose-400 mt-1.5 font-medium">Incorrect password. Please try again.</p>
+      </div>
+      <div class="flex justify-end gap-3 pt-2">
+        <button type="button" onclick="closePasswordModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold transition shadow-lg shadow-amber-500/15">Unlock Studio</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center justify-between">
+        <button onclick="navigateHome()" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-amber-500 p-0.5 shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform">
+            <div class="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
+              <!-- Predator / Apex Crest SVG -->
+              <svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="12 2 22 8.5 18 21 6 21 2 8.5 12 2" stroke-linejoin="round"/>
+                <path d="M12 7v10M8 12l4-5 4 5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-indigo-200 to-amber-300 bg-clip-text text-transparent">
+                The Predator's Study Hub
+              </h1>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                IIT Foundation
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">Free IIT Foundation Learning: Mathematics, Physics &amp; Chemistry</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- YouTube Direct Badge & Mode Switcher -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a href="https://www.youtube.com/@Thepredatorsstudyhub" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-red-600/15 hover:bg-red-600/25 border border-red-500/40 text-red-300 hover:text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+          <svg class="w-4 h-4 text-red-500 fill-current" viewBox="0 0 24 24">
+            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+          </svg>
+          <span>@Thepredatorsstudyhub</span>
+        </a>
+
+        <!-- Student vs Creator Studio Toggle -->
+        <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+          <button id="btn-student-mode" onclick="switchMode('student')"
+                  class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-indigo-600 text-white shadow">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            Student View
+          </button>
+          <button id="btn-admin-mode" onclick="switchMode('admin')"
+                  class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+            Creator Studio
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Root -->
+  <main id="app-root" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Dynamically Rendered Views -->
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 border-t border-slate-800/80 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-200">The Predator's Study Hub</span>
+        <span>•</span>
+        <span>IIT Foundation Portal (Physics, Chemistry &amp; Mathematics)</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="https://www.youtube.com/@Thepredatorsstudyhub" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 font-medium">
+          Subscribe on YouTube →
+        </a>
+        <button onclick="switchMode('admin')" class="text-amber-400 hover:text-amber-300 font-medium">
+          Manage Courses
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    /*************************************************************************
+     * 1. INITIAL SEED DATA & STATE MANAGEMENT
+     *************************************************************************/
+    // Secret password required to unlock Creator Studio
+    const ADMIN_PASSWORD = 'predator123';
+
+    const STORAGE_KEY = 'predators_study_hub_data_v1';
+    const PROGRESS_KEY = 'predators_study_hub_progress_v1';
+
+    const DEFAULT_COURSES = [
+      {
+        id: 'course-physics-1',
+        title: 'Course 1: Foundation Physics – Forces & Mechanics',
+        subject: 'Physics',
+        level: 'Class 8–10 IIT Foundation',
+        description: 'Master Newton’s Laws of Motion, kinematics, vectors, and free-body diagrams with visual intuition and problem-solving drills straight from @Thepredatorsstudyhub.',
+        lessons: [
+          {
+            id: 'phys-l1',
+            number: 1,
+            title: 'Kinematics: Distance, Displacement & Uniform Acceleration',
+            youtubeUrl: 'https://www.youtube.com/@Thepredatorsstudyhub',
+            notes: `### 1. Core Definitions
+• **Distance (s):** Total path length covered by an object (Scalar quantity, always ≥ 0).
+• **Displacement (Δx):** Shortest straight-line vector from initial position (x₁) to final position (x₂).
+  Formula: Δx = x₂ − x₁
+
+### 2. Equations of Uniformly Accelerated Motion
+When acceleration (a) is constant:
+1. v = u + a·t
+2. s = u·t + ½·a·t²
+3. v² − u² = 2·a·s
+4. Distance in nth second: sₙ = u + (a / 2)·(2n − 1)
+
+### 3. IIT Foundation Key Takeaways
+• Always fix a positive sign convention (+x / +y) before substituting vector values.
+• If an object returns to its starting point, net displacement Δx = 0, even if distance > 0.
+• Slope of Position–Time (x–t) graph gives instantaneous velocity (dx/dt).`,
+            links: [
+              { title: 'Official YouTube Channel – @Thepredatorsstudyhub', url: 'https://www.youtube.com/@Thepredatorsstudyhub' },
+              { title: 'Kinematics Practice Worksheet (Concept Guide)', url: 'https://www.youtube.com/@Thepredatorsstudyhub/videos' }
+            ],
+            quiz: [
+              {
+                question: 'A particle moves along a semicircular path of radius R = 7 m from one end of a diameter to the other. What is the ratio of distance to displacement? (Take π = 22/7)',
+                options: ['11 : 7', '22 : 7', '7 : 11', '1 : 1'],
+                correctIndex: 0,
+                explanation: 'Distance = πR = (22/7) × 7 = 22 m. Displacement = 2R = 14 m. Ratio = 22 : 14 = 11 : 7.'
+              },
+              {
+                question: 'A car starts from rest (u = 0) and accelerates uniformly at 4 m/s² for 5 seconds. What distance does it cover?',
+                options: ['20 m', '40 m', '50 m', '100 m'],
+                correctIndex: 2,
+                explanation: 'Using s = ut + ½at²: s = 0 + ½ × 4 × (5)² = 2 × 25 = 50 m.'
+              },
+              {
+                question: 'What does the area under a Velocity–Time (v–t) graph represent?',
+                options: ['Acceleration', 'Jerk', 'Displacement', 'Momentum'],
+                correctIndex: 2,
+                explanation: 'The definite integral or area under a velocity-time curve yields net displacement (Δx).'
+              }
+            ]
+          },
+          {
+            id: 'phys-l2',
+            number: 2,
+            title: 'Newton’s Laws of Motion & Free Body Diagrams (FBD)',
+            youtubeUrl: 'https://www.youtube.com/@Thepredatorsstudyhub',
+            notes: `### 1. Newton’s Three Laws
+• **First Law (Inertia):** A body continues in its state of rest or uniform motion unless acted upon by a net external force (ΣF = 0 ⇔ a = 0).
+• **Second Law:** Rate of change of linear momentum is directly proportional to applied net force:
+  F_net = dp/dt = m·a (for constant mass)
+• **Third Law:** For every action force F_AB, there is an equal and opposite reaction force F_BA = −F_AB acting on two *different* bodies.
+
+### 2. Free Body Diagram (FBD) Checklist
+1. Isolate the body of interest from its surroundings.
+2. Draw Gravity (m·g) vertically downward.
+3. Draw Normal Reaction (N) perpendicular to the contact surface.
+4. Draw Tension (T) pulling away from the object along strings/ropes.`,
+            links: [
+              { title: 'Watch Physics Playlist on @Thepredatorsstudyhub', url: 'https://www.youtube.com/@Thepredatorsstudyhub/playlists' }
+            ],
+            quiz: [
+              {
+                question: 'Action and reaction forces in Newton’s Third Law:',
+                options: [
+                  'Act on the same body and cancel each other',
+                  'Act on two different bodies simultaneously',
+                  'Are unequal when one body is heavier',
+                  'Only exist when bodies are at rest'
+                ],
+                correctIndex: 1,
+                explanation: 'Action-reaction pairs always act on two distinct interacting bodies, so they never cancel in a single body’s FBD.'
+              },
+              {
+                question: 'A net force of 24 N acts on a 6 kg block on a frictionless surface. Find its acceleration.',
+                options: ['2 m/s²', '4 m/s²', '6 m/s²', '144 m/s²'],
+                correctIndex: 1,
+                explanation: 'By F = m·a, a = F / m = 24 N / 6 kg = 4 m/s².'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'course-chem-2',
+        title: 'Course 2: Chemistry Essentials – Atomic Structure & Matter',
+        subject: 'Chemistry',
+        level: 'Class 8–10 IIT Foundation',
+        description: 'Build rock-solid fundamentals in subatomic particles, Bohr’s atomic model, quantum numbers, electronic configuration, and mole concept calculations.',
+        lessons: [
+          {
+            id: 'chem-l1',
+            number: 1,
+            title: 'Subatomic Particles, Isotopes & Bohr’s Model',
+            youtubeUrl: 'https://www.youtube.com/@Thepredatorsstudyhub',
+            notes: `### 1. Fundamental Subatomic Particles
+• **Electron (e⁻):** Charge = −1.602 × 10⁻¹⁹ C, Mass = 9.11 × 10⁻³¹ kg
+• **Proton (p⁺):** Charge = +1.602 × 10⁻¹⁹ C, Mass = 1.672 × 10⁻²⁷ kg
+• **Neutron (n⁰):** Charge = 0, Mass = 1.675 × 10⁻²⁷ kg
+
+### 2. Atomic Number (Z) & Mass Number (A)
+• Z = Number of protons (defines the element).
+• A = Number of protons + Number of neutrons (Z + N).
+• **Isotopes:** Same Z, different A (e.g., ¹H, ²H, ³H).
+• **Isobars:** Different Z, same A (e.g., ⁴⁰Ar and ⁴⁰Ca).
+
+### 3. Bohr’s Quantization Formulae
+• Angular momentum: m·v·r = n·h / (2π), where n = 1, 2, 3...
+• Radius of nth orbit: rₙ = 0.529 × (n² / Z) Å
+• Energy of nth orbit: Eₙ = −13.6 × (Z² / n²) eV`,
+            links: [
+              { title: 'Chemistry Video Lectures – @Thepredatorsstudyhub', url: 'https://www.youtube.com/@Thepredatorsstudyhub' }
+            ],
+            quiz: [
+              {
+                question: 'An atom has Atomic Number Z = 17 and Mass Number A = 35. How many neutrons does it contain?',
+                options: ['17', '18', '35', '52'],
+                correctIndex: 1,
+                explanation: 'Number of neutrons N = A − Z = 35 − 17 = 18 neutrons (Chlorine-35).'
+              },
+              {
+                question: 'According to Bohr’s model, what is the energy of an electron in the 2nd orbit (n = 2) of a Hydrogen atom (Z = 1)?',
+                options: ['−13.6 eV', '−6.8 eV', '−3.4 eV', '−1.51 eV'],
+                correctIndex: 2,
+                explanation: 'E₂ = −13.6 × (1² / 2²) = −13.6 / 4 = −3.4 eV.'
+              }
+            ]
+          },
+          {
+            id: 'chem-l2',
+            number: 2,
+            title: 'The Mole Concept & Stoichiometry Foundations',
+            youtubeUrl: 'https://www.youtube.com/@Thepredatorsstudyhub',
+            notes: `### 1. Avogadro’s Constant (N_A)
+• 1 Mole = 6.022 × 10²³ elementary entities (atoms, molecules, or ions).
+
+### 2. Master Conversion Formulae
+• Number of moles (n) = Given Mass (w) / Molar Mass (M)
+• Number of moles (n) = Number of particles (N) / N_A
+• At STP (273.15 K, 1 bar): 1 mole of ideal gas occupies 22.7 L (or 22.4 L at 1 atm).`,
+            links: [
+              { title: 'Subscribe to @Thepredatorsstudyhub for Stoichiometry Drills', url: 'https://www.youtube.com/@Thepredatorsstudyhub' }
+            ],
+            quiz: [
+              {
+                question: 'How many moles are present in 36 grams of pure water (H₂O)? (Molar mass of H₂O = 18 g/mol)',
+                options: ['0.5 moles', '1 mole', '2 moles', '18 moles'],
+                correctIndex: 2,
+                explanation: 'n = Given mass / Molar mass = 36 g / 18 g/mol = 2 moles.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'course-math-3',
+        title: 'Course 3: IIT Foundation Mathematics – Algebra & Number Theory',
+        subject: 'Mathematics',
+        level: 'Class 8–10 IIT Foundation',
+        description: 'Sharpen your Olympiad & JEE Foundation problem-solving speed with polynomial identities, quadratic roots, divisibility rules, and modular arithmetic.',
+        lessons: [
+          {
+            id: 'math-l1',
+            number: 1,
+            title: 'Quadratic Equations: Nature of Roots & Vieta’s Relations',
+            youtubeUrl: 'https://www.youtube.com/@Thepredatorsstudyhub',
+            notes: `### 1. Standard Form & Quadratic Formula
+For ax² + bx + c = 0 (where a ≠ 0):
+• Discriminant: Δ = b² − 4ac
+• Roots: α, β = (−b ± √Δ) / (2a)
+
+### 2. Nature of Roots (for real coefficients a, b, c)
+• Δ > 0: Two distinct real roots
+• Δ = 0: Two equal real roots (α = β = −b / 2a)
+• Δ < 0: Two complex conjugate roots (no real roots)
+
+### 3. Vieta’s Formulas (Symmetric Functions)
+• Sum of roots: α + β = −b / a
+• Product of roots: α·β = c / a
+• α² + β² = (α + β)² − 2αβ
+• |α − β| = √Δ / |a|`,
+            links: [
+              { title: 'IIT Foundation Maths Shorts & Videos – @Thepredatorsstudyhub', url: 'https://www.youtube.com/@Thepredatorsstudyhub' }
+            ],
+            quiz: [
+              {
+                question: 'If α and β are the roots of x² − 7x + 10 = 0, what is the value of α² + β²?',
+                options: ['29', '49', '69', '19'],
+                correctIndex: 0,
+                explanation: 'α + β = 7 and αβ = 10. Thus α² + β² = (α + β)² − 2αβ = 49 − 20 = 29.'
+              },
+              {
+                question: 'For what value of k does the quadratic equation 2x² + kx + 8 = 0 have real and equal roots?',
+                options: ['±4', '±8', '±16', '0'],
+                correctIndex: 1,
+                explanation: 'For equal roots, Δ = b² − 4ac = 0 ⇒ k² − 4(2)(8) = 0 ⇒ k² = 64 ⇒ k = ±8.'
+              }
+            ]
+          },
+          {
+            id: 'math-l2',
+            number: 2,
+            title: 'Algebraic Identities & Olympiad Factorization Tricks',
+            youtubeUrl: 'https://www.youtube.com/@Thepredatorsstudyhub',
+            notes: `### 1. Must-Know Foundation Identities
+• (a + b + c)² = a² + b² + c² + 2(ab + bc + ca)
+• a³ + b³ + c³ − 3abc = (a + b + c)(a² + b² + c² − ab − bc − ca)
+• **Conditional Identity:** If a + b + c = 0, then a³ + b³ + c³ = 3abc
+
+### 2. Sophie Germain Identity (Olympiad Favorite)
+• a⁴ + 4b⁴ = (a² + 2b² + 2ab)(a² + 2b² − 2ab)
+• Useful for factoring numbers like x⁴ + 4 into two non-trivial quadratic factors!`,
+            links: [
+              { title: 'Subscribe to @Thepredatorsstudyhub for Olympiad Algebra', url: 'https://www.youtube.com/@Thepredatorsstudyhub' }
+            ],
+            quiz: [
+              {
+                question: 'Without calculating cubes directly, evaluate: (12)³ + (−7)³ + (−5)³',
+                options: ['420', '1260', '−1260', '0'],
+                correctIndex: 1,
+                explanation: 'Here a = 12, b = −7, c = −5. Since a + b + c = 12 − 7 − 5 = 0, a³ + b³ + c³ = 3abc = 3(12)(−7)(−5) = 1260.'
+              },
+              {
+                question: 'Factorize x⁴ + 4 into two quadratic polynomials with integer coefficients:',
+                options: [
+                  '(x² + 2)(x² − 2)',
+                  '(x² + 2x + 2)(x² − 2x + 2)',
+                  '(x² + x + 2)(x² − x + 2)',
+                  '(x² + 4)(x² + 1)'
+                ],
+                correctIndex: 1,
+                explanation: 'By Sophie Germain identity (b = 1): x⁴ + 4 = (x² + 2)² − (2x)² = (x² + 2x + 2)(x² − 2x + 2).'
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let state = {
+      mode: 'student', // 'student' | 'admin'
+      isAdminAuthenticated: false,
+      selectedCourseId: null,
+      selectedLessonId: null,
+      subjectFilter: 'All',
+      courses: [],
+      completedLessons: {},
+      quizAnswers: {} // { `${lessonId}-${qIdx}`: optionIndex }
+    };
+
+    /*************************************************************************
+     * 2. STORAGE & NOTIFICATION UTILITIES
+     *************************************************************************/
+    function loadState() {
+      try {
+        const savedCourses = localStorage.getItem(STORAGE_KEY);
+        state.courses = savedCourses ? JSON.parse(savedCourses) : JSON.parse(JSON.stringify(DEFAULT_COURSES));
+      } catch (err) {
+        state.courses = JSON.parse(JSON.stringify(DEFAULT_COURSES));
+      }
+      try {
+        const savedProgress = localStorage.getItem(PROGRESS_KEY);
+        state.completedLessons = savedProgress ? JSON.parse(savedProgress) : {};
+      } catch (err) {
+        state.completedLessons = {};
+      }
+    }
+
+    function saveCourses() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.courses));
+      } catch (e) {
+        showToast('Unable to save to browser storage.', 'error');
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify(state.completedLessons));
+      } catch (e) {
+        showToast('Unable to save progress.', 'error');
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-950/95 border-emerald-500/70 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-500/70 text-rose-100',
+        info: 'bg-slate-900/95 border-indigo-500/70 text-slate-100'
+      };
+      toast.className = `pointer-events-auto max-w-sm px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium shadow-2xl backdrop-blur-md transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    function openPasswordModal() {
+      const modal = document.getElementById('password-modal');
+      const input = document.getElementById('admin-password-input');
+      const errMsg = document.getElementById('password-error-msg');
+      input.value = '';
+      errMsg.classList.add('hidden');
+      modal.classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closePasswordModal() {
+      document.getElementById('password-modal').classList.add('hidden');
+    }
+
+    function submitAdminPassword(event) {
+      event.preventDefault();
+      const input = document.getElementById('admin-password-input');
+      const errMsg = document.getElementById('password-error-msg');
+      if (input.value === ADMIN_PASSWORD) {
+        state.isAdminAuthenticated = true;
+        closePasswordModal();
+        showToast('Creator Studio unlocked!', 'success');
+        applyMode('admin');
+      } else {
+        errMsg.classList.remove('hidden');
+        input.select();
+        showToast('Access Denied: Incorrect Password', 'error');
+      }
+    }
+
+    function lockCreatorStudio() {
+      state.isAdminAuthenticated = false;
+      applyMode('student');
+      showToast('Creator Studio locked.', 'info');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatNotesHtml(rawText) {
+      return escapeHtml(rawText)
+        .replace(/^### (.*)$/gm, '<h4 class="text-base font-bold text-indigo-300 mt-4 mb-1.5">$1</h4>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+    }
+
+    /*************************************************************************
+     * 3. NAVIGATION & ACTIONS
+     *************************************************************************/
+    function navigateHome() {
+      state.selectedCourseId = null;
+      state.selectedLessonId = null;
+      if (state.mode === 'admin') {
+        applyMode('student');
+      } else {
+        render();
+      }
+    }
+
+    function switchMode(newMode) {
+      if (newMode === 'admin' && !state.isAdminAuthenticated) {
+        openPasswordModal();
+        return;
+      }
+      applyMode(newMode);
+    }
+
+    function applyMode(newMode) {
+      state.mode = newMode;
+      const studentBtn = document.getElementById('btn-student-mode');
+      const adminBtn = document.getElementById('btn-admin-mode');
+
+      if (newMode === 'student') {
+        studentBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-indigo-600 text-white shadow';
+        adminBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white';
+      } else {
+        studentBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white';
+        adminBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-amber-500 text-slate-950 shadow';
+      }
+      render();
+    }
+
+    function setSubjectFilter(subject) {
+      state.subjectFilter = subject;
+      render();
+    }
+
+    function selectCourse(courseId) {
+      state.selectedCourseId = courseId;
+      const course = state.courses.find(c => c.id === courseId);
+      state.selectedLessonId = course && course.lessons.length > 0 ? course.lessons[0].id : null;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectLesson(lessonId) {
+      state.selectedLessonId = lessonId;
+      render();
+    }
+
+    function toggleLessonComplete(lessonId) {
+      state.completedLessons[lessonId] = !state.completedLessons[lessonId];
+      saveProgress();
+      showToast(
+        state.completedLessons[lessonId] ? 'Lesson marked as completed!' : 'Lesson marked as incomplete.',
+        state.completedLessons[lessonId] ? 'success' : 'info'
+      );
+      render();
+    }
+
+    function answerQuiz(lessonId, qIdx, optionIdx) {
+      state.quizAnswers[`${lessonId}-${qIdx}`] = optionIdx;
+      render();
+    }
+
+    function resetQuizForLesson(lessonId, totalQuestions) {
+      for (let i = 0; i < totalQuestions; i++) {
+        delete state.quizAnswers[`${lessonId}-${i}`];
+      }
+      render();
+    }
+
+    /*************************************************************************
+     * 4. CREATOR STUDIO (ADMIN) HANDLERS
+     *************************************************************************/
+    function handleCreateCourse(event) {
+      event.preventDefault();
+      const title = document.getElementById('admin-course-title').value.trim();
+      const subject = document.getElementById('admin-course-subject').value;
+      const level = document.getElementById('admin-course-level').value.trim() || 'Class 8–10 IIT Foundation';
+      const description = document.getElementById('admin-course-desc').value.trim();
+
+      if (!title) {
+        showToast('Please enter a course title.', 'error');
+        return;
+      }
+
+      state.courses.push({
+        id: 'course-' + Date.now(),
+        title,
+        subject,
+        level,
+        description: description || `Structured IIT Foundation ${subject} module.`,
+        lessons: []
+      });
+
+      saveCourses();
+      showToast('New course created successfully!', 'success');
+      event.target.reset();
+      render();
+    }
+
+    function handleAddLesson(event) {
+      event.preventDefault();
+      const courseId = document.getElementById('admin-lesson-course').value;
+      const title = document.getElementById('admin-lesson-title').value.trim();
+      const youtubeUrl = document.getElementById('admin-lesson-youtube').value.trim() || 'https://www.youtube.com/@Thepredatorsstudyhub';
+      const notes = document.getElementById('admin-lesson-notes').value.trim();
+      const qText = document.getElementById('admin-quiz-question').value.trim();
+      const opt0 = document.getElementById('admin-quiz-opt0').value.trim();
+      const opt1 = document.getElementById('admin-quiz-opt1').value.trim();
+      const opt2 = document.getElementById('admin-quiz-opt2').value.trim();
+      const opt3 = document.getElementById('admin-quiz-opt3').value.trim();
+      const correctIdx = parseInt(document.getElementById('admin-quiz-correct').value, 10) || 0;
+      const explanation = document.getElementById('admin-quiz-exp').value.trim();
+
+      const course = state.courses.find(c => c.id === courseId);
+      if (!course || !title) {
+        showToast('Please select a course and enter a lesson title.', 'error');
+        return;
+      }
+
+      const quiz = [];
+      if (qText && opt0 && opt1) {
+        quiz.push({
+          question: qText,
+          options: [opt0, opt1, opt2 || 'None of these', opt3 || 'All of these'],
+          correctIndex: correctIdx,
+          explanation: explanation || 'Review the lesson notes above for the formula derivation.'
+        });
+      }
+
+      course.lessons.push({
+        id: 'lesson-' + Date.now(),
+        number: course.lessons.length + 1,
+        title,
+        youtubeUrl,
+        notes: notes || '### Key Concepts\n• Detailed notes and worked examples for this lesson.',
+        links: [
+          { title: 'Watch Video Lecture on YouTube', url: youtubeUrl }
+        ],
+        quiz
+      });
+
+      saveCourses();
+      showToast('Lesson added to course!', 'success');
+      event.target.reset();
+      render();
+    }
+
+    function handleDeleteCourse(courseId) {
+      openConfirmModal(
+        'Delete Course',
+        'Are you sure you want to delete this course and all of its lessons?',
+        () => {
+          state.courses = state.courses.filter(c => c.id !== courseId);
+          if (state.selectedCourseId === courseId) {
+            state.selectedCourseId = null;
+            state.selectedLessonId = null;
+          }
+          saveCourses();
+          showToast('Course removed.', 'info');
+          render();
+        }
+      );
+    }
+
+    function handleResetDefaults() {
+      openConfirmModal(
+        'Reset Portal Content',
+        'Restore the default Physics, Chemistry, and Mathematics IIT Foundation courses? Custom courses added in this browser will be overwritten.',
+        () => {
+          state.courses = JSON.parse(JSON.stringify(DEFAULT_COURSES));
+          saveCourses();
+          showToast('Default IIT Foundation courses restored.', 'success');
+          render();
+        }
+      );
+    }
+
+    function copyCoursesJson() {
+      const jsonStr = JSON.stringify(state.courses, null, 2);
+      const textarea = document.createElement('textarea');
+      textarea.value = jsonStr;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Course JSON copied to clipboard!', 'success');
+      } catch (e) {
+        showToast('Copy failed. Please copy manually.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /*************************************************************************
+     * 5. VIEW RENDERERS
+     *************************************************************************/
+    function getSubjectBadgeStyle(subject) {
+      switch (subject) {
+        case 'Physics':
+          return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+        case 'Chemistry':
+          return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+        case 'Mathematics':
+          return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        default:
+          return 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30';
+      }
+    }
+
+    function renderAdminView() {
+      return `
+        <div class="space-y-8">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-5 mb-6">
+              <div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 mb-2">
+                  Creator Studio • Unlocked
+                </span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-white">Manage IIT Foundation Courses &amp; Lessons</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                  Create modules, add structured formulas &amp; MCQs, or export your course JSON for deployment.
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="copyCoursesJson()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                  Copy Courses JSON
+                </button>
+                <button onclick="handleResetDefaults()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-semibold text-rose-300 transition">
+                  Reset Defaults
+                </button>
+                <button onclick="lockCreatorStudio()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-xs font-semibold text-amber-300 transition">
+                  Lock Studio
+                </button>
+              </div>
+            </div>
+
+            <div class="grid lg:grid-cols-12 gap-6">
+              <!-- Add New Course Form -->
+              <form onsubmit="handleCreateCourse(event)" class="lg:col-span-5 bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-4 h-fit">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                  1. Create New Course
+                </h3>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Course Title *</label>
+                  <input id="admin-course-title" required placeholder="e.g., Course 4: Optics & Waves"
+                         class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Subject</label>
+                    <select id="admin-course-subject"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500">
+                      <option value="Physics">Physics</option>
+                      <option value="Chemistry">Chemistry</option>
+                      <option value="Mathematics">Mathematics</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Target Level</label>
+                    <input id="admin-course-level" value="Class 8–10 IIT Foundation"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Course Overview</label>
+                  <textarea id="admin-course-desc" rows="3" placeholder="Brief summary of topics covered in this module..."
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500"></textarea>
+                </div>
+                <button type="submit"
+                        class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-amber-500/10">
+                  + Publish Course
+                </button>
+              </form>
+
+              <!-- Add New Lesson Form -->
+              <form onsubmit="handleAddLesson(event)" class="lg:col-span-7 bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                  2. Add Lesson, Notes &amp; Practice Quiz
+                </h3>
+                <div class="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Select Course *</label>
+                    <select id="admin-lesson-course"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500">
+                      ${state.courses.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">YouTube Video / Playlist URL</label>
+                    <input id="admin-lesson-youtube" type="url" placeholder="https://www.youtube.com/@Thepredatorsstudyhub"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Lesson Title *</label>
+                  <input id="admin-lesson-title" required placeholder="e.g., Work, Power & Conservation of Mechanical Energy"
+                         class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Structured Notes &amp; Formulas (Supports ### Headings &amp; **Bold**)</label>
+                  <textarea id="admin-lesson-notes" rows="4" placeholder="### 1. Key Formula&#10;• Kinetic Energy: K = ½·m·v²"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-indigo-500"></textarea>
+                </div>
+
+                <!-- Optional Practice MCQ -->
+                <div class="pt-3 border-t border-slate-800 space-y-3">
+                  <p class="text-xs font-semibold text-indigo-300">Optional Practice Question (MCQ)</p>
+                  <input id="admin-quiz-question" placeholder="Question text..."
+                         class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+                  <div class="grid sm:grid-cols-2 gap-2">
+                    <input id="admin-quiz-opt0" placeholder="Option A" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+                    <input id="admin-quiz-opt1" placeholder="Option B" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+                    <input id="admin-quiz-opt2" placeholder="Option C" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+                    <input id="admin-quiz-opt3" placeholder="Option D" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+                  </div>
+                  <div class="grid sm:grid-cols-3 gap-2">
+                    <select id="admin-quiz-correct" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                      <option value="0">Correct: Option A</option>
+                      <option value="1">Correct: Option B</option>
+                      <option value="2">Correct: Option C</option>
+                      <option value="3">Correct: Option D</option>
+                    </select>
+                    <input id="admin-quiz-exp" placeholder="Step-by-step solution explanation..."
+                           class="sm:col-span-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+                  </div>
+                </div>
+
+                <button type="submit"
+                        class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition shadow-lg shadow-indigo-500/20">
+                  + Add Lesson to Course
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Existing Courses Inventory -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+            <h3 class="text-base font-bold text-white mb-4">Active Portal Courses (${state.courses.length})</h3>
+            <div class="space-y-3">
+              ${state.courses.map(c => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-950/70 border border-slate-800">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${getSubjectBadgeStyle(c.subject)}">${escapeHtml(c.subject)}</span>
+                      <span class="text-xs text-slate-400">${c.lessons.length} Lessons</span>
+                    </div>
+                    <h4 class="font-bold text-white text-sm mt-1">${escapeHtml(c.title)}</h4>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button onclick="applyMode('student');selectCourse('${c.id}');"
+                            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-indigo-300 transition">
+                      Preview
+                    </button>
+                    <button onclick="handleDeleteCourse('${c.id}')"
+                            class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs font-semibold text-rose-300 transition">
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCourseDetailView(course) {
+      const lesson = course.lessons.find(l => l.id === state.selectedLessonId) || course.lessons[0];
+      const completedCount = course.lessons.filter(l => state.completedLessons[l.id]).length;
+      const pct = course.lessons.length ? Math.round((completedCount / course.lessons.length) * 100) : 0;
+
+      return `
+        <div class="space-y-6">
+          <!-- Breadcrumb & Progress Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+            <button onclick="navigateHome()"
+                    class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-indigo-400 hover:text-indigo-300 transition w-fit">
+              <span>←</span>
+              <span>Back to All Foundation Courses</span>
+            </button>
+            <div class="flex items-center gap-3">
+              <span class="text-xs text-slate-400">Course Progress: <strong class="text-white">${completedCount}/${course.lessons.length}</strong> (${pct}%)</span>
+              <div class="w-28 h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid lg:grid-cols-12 gap-6">
+            <!-- Lesson Sidebar -->
+            <aside class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 h-fit">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getSubjectBadgeStyle(course.subject)} mb-2">
+                  ${escapeHtml(course.subject)} • ${escapeHtml(course.level)}
+                </span>
+                <h2 class="text-lg font-extrabold text-white leading-snug">${escapeHtml(course.title)}</h2>
+              </div>
+
+              <div class="space-y-2 pt-2 border-t border-slate-800">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Course Curriculum</p>
+                ${course.lessons.length === 0 ? `
+                  <p class="text-xs text-slate-400 py-3">No lessons added yet. Switch to Creator Studio to add lessons.</p>
+                ` : course.lessons.map(l => {
+                  const isActive = lesson && l.id === lesson.id;
+                  const isDone = !!state.completedLessons[l.id];
+                  return `
+                    <button onclick="selectLesson('${l.id}')"
+                            class="w-full text-left p-3 rounded-xl text-xs font-medium flex items-start justify-between gap-2.5 transition border ${
+                              isActive
+                                ? 'bg-indigo-600/20 border-indigo-500 text-white shadow'
+                                : 'bg-slate-950/60 border-slate-800/80 text-slate-300 hover:bg-slate-800/70'
+                            }">
+                      <div class="flex items-start gap-2.5">
+                        <span class="mt-0.5 w-5 h-5 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0 ${
+                          isActive ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-400'
+                        }">${l.number}</span>
+                        <span class="leading-relaxed">${escapeHtml(l.title)}</span>
+                      </div>
+                      <span class="shrink-0 text-sm ${isDone ? 'text-emerald-400' : 'text-slate-600'}">
+                        ${isDone ? '✓' : '○'}
+                      </span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </aside>
+
+            <!-- Lesson Content & Quiz Main Panel -->
+            <section class="lg:col-span-8 space-y-6">
+              ${lesson ? `
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+                  <!-- Lesson Top Action Bar -->
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+                    <div>
+                      <span class="text-xs font-mono font-semibold text-amber-400">MODULE LESSON ${lesson.number}</span>
+                      <h3 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">${escapeHtml(lesson.title)}</h3>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                      <button onclick="window.print()"
+                              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                        </svg>
+                        Print Notes
+                      </button>
+                      <button onclick="toggleLessonComplete('${lesson.id}')"
+                              class="px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${
+                                state.completedLessons[lesson.id]
+                                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20'
+                                  : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20'
+                              }">
+                        <span>${state.completedLessons[lesson.id] ? 'Completed ✓' : 'Mark Complete'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Printable Study Notes -->
+                  <div id="printable-notes-area" class="bg-slate-950/70 border border-slate-800/90 rounded-2xl p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800/80">
+                      <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">Structured Concept Notes &amp; Formula Sheet</span>
+                      <span class="text-[11px] text-slate-500 font-mono">The Predator's Study Hub</span>
+                    </div>
+                    <div class="whitespace-pre-line text-sm sm:text-[15px] text-slate-200 leading-relaxed">
+                      ${formatNotesHtml(lesson.notes)}
+                    </div>
+                  </div>
+
+                  <!-- Video & Resource Links -->
+                  ${(lesson.links && lesson.links.length > 0) || lesson.youtubeUrl ? `
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+                      <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Video Lectures &amp; Study Resources</h4>
+                      <div class="flex flex-wrap gap-2.5">
+                        ${(lesson.links && lesson.links.length > 0 ? lesson.links : [{ title: 'Watch Video Lesson on YouTube', url: lesson.youtubeUrl }]).map(link => `
+                          <a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer"
+                             class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-red-600/15 hover:bg-red-600/25 border border-red-500/35 text-xs font-semibold text-red-200 hover:text-white transition">
+                            <svg class="w-4 h-4 text-red-500 fill-current shrink-0" viewBox="0 0 24 24">
+                              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                            </svg>
+                            <span>${escapeHtml(link.title)}</span>
+                          </a>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- Interactive Practice Quiz Section -->
+                ${lesson.quiz && lesson.quiz.length > 0 ? `
+                  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                      <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-400">IIT Foundation Drill</span>
+                        <h4 class="text-lg font-extrabold text-white">Practice Checkpoint Quiz (${lesson.quiz.length} Questions)</h4>
+                      </div>
+                      <button onclick="resetQuizForLesson('${lesson.id}', ${lesson.quiz.length})"
+                              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">
+                        Reset Quiz
+                      </button>
+                    </div>
+
+                    <div class="space-y-5">
+                      ${lesson.quiz.map((q, qIdx) => {
+                        const selectedOpt = state.quizAnswers[`${lesson.id}-${qIdx}`];
+                        const hasAnswered = selectedOpt !== undefined;
+                        const isCorrect = selectedOpt === q.correctIndex;
+
+                        return `
+                          <div class="bg-slate-950/75 border border-slate-800 rounded-2xl p-5 space-y-3">
+                            <p class="text-sm sm:text-base font-semibold text-white">
+                              <span class="text-indigo-400 font-mono mr-1.5">Q${qIdx + 1}.</span>${escapeHtml(q.question)}
+                            </p>
+                            <div class="grid sm:grid-cols-2 gap-2.5">
+                              ${q.options.map((opt, oIdx) => {
+                                let btnClass = 'bg-slate-900 hover:bg-slate-800 border-slate-700/80 text-slate-200';
+                                if (hasAnswered) {
+                                  if (oIdx === q.correctIndex) {
+                                    btnClass = 'bg-emerald-950/80 border-emerald-500 text-emerald-200 font-semibold';
+                                  } else if (oIdx === selectedOpt) {
+                                    btnClass = 'bg-rose-950/80 border-rose-500 text-rose-200';
+                                  } else {
+                                    btnClass = 'bg-slate-900/50 border-slate-800 text-slate-500';
+                                  }
+                                }
+                                const letter = String.fromCharCode(65 + oIdx);
+                                return `
+                                  <button onclick="answerQuiz('${lesson.id}', ${qIdx}, ${oIdx})"
+                                          class="text-left p-3 rounded-xl border text-xs sm:text-sm transition flex items-center gap-2.5 ${btnClass}">
+                                    <span class="w-6 h-6 rounded-lg bg-slate-800/90 flex items-center justify-center text-xs font-mono font-bold shrink-0">${letter}</span>
+                                    <span>${escapeHtml(opt)}</span>
+                                  </button>
+                                `;
+                              }).join('')}
+                            </div>
+
+                            ${hasAnswered ? `
+                              <div class="mt-2 p-3.5 rounded-xl border text-xs sm:text-sm ${
+                                isCorrect
+                                  ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200'
+                                  : 'bg-amber-950/40 border-amber-500/40 text-amber-200'
+                              }">
+                                <strong class="font-bold">${isCorrect ? '✓ Correct!' : '✕ Not quite.'}</strong>
+                                <span class="ml-1">${escapeHtml(q.explanation)}</span>
+                              </div>
+                            ` : ''}
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              ` : `
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center">
+                  <p class="text-slate-400 text-sm">Select or add a lesson to begin studying.</p>
+                </div>
+              `}
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCatalogView() {
+      const subjects = ['All', 'Physics', 'Chemistry', 'Mathematics'];
+      const filteredCourses = state.subjectFilter === 'All'
+        ? state.courses
+        : state.courses.filter(c => c.subject === state.subjectFilter);
+
+      const totalLessons = state.courses.reduce((acc, c) => acc + c.lessons.length, 0);
+      const totalCompleted = state.courses.reduce(
+        (acc, c) => acc + c.lessons.filter(l => state.completedLessons[l.id]).length,
+        0
+      );
+
+      return `
+        <div class="space-y-8">
+          <!-- Hero Banner -->
+          <div class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/60 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div class="max-w-3xl space-y-3">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold">
+                <span>Class 8–10 • JEE / Olympiad Prep</span>
+              </div>
+              <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+                Master IIT Foundation Concepts with Clarity &amp; Speed
+              </h2>
+              <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+                Structured formula sheets, printable revision notes, and interactive problem-solving quizzes aligned with
+                <a href="https://www.youtube.com/@Thepredatorsstudyhub" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:underline font-semibold">@Thepredatorsstudyhub</a>.
+              </p>
+              <div class="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-300">
+                <div class="px-3.5 py-2 rounded-xl bg-slate-950/70 border border-slate-800">
+                  <span class="text-slate-400">Modules:</span> <strong class="text-white">${state.courses.length} Courses</strong>
+                </div>
+                <div class="px-3.5 py-2 rounded-xl bg-slate-950/70 border border-slate-800">
+                  <span class="text-slate-400">Your Progress:</span> <strong class="text-emerald-400">${totalCompleted} / ${totalLessons} Lessons Completed</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subject Filter Bar -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-xl font-extrabold text-white">Foundation Course Catalog</h3>
+              <p class="text-xs text-slate-400">Filter by subject or select any module to open notes and quizzes.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${subjects.map(sub => {
+                const active = state.subjectFilter === sub;
+                return `
+                  <button onclick="setSubjectFilter('${sub}')"
+                          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
+                            active
+                              ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/25'
+                              : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'
+                          }">
+                    ${sub}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Course Cards Grid -->
+          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${filteredCourses.map(course => {
+              const doneCount = course.lessons.filter(l => state.completedLessons[l.id]).length;
+              return `
+                <div onclick="selectCourse('${course.id}')"
+                     class="group cursor-pointer bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-indigo-500/60 rounded-2xl p-6 flex flex-col justify-between transition-all duration-200 shadow-lg hover:shadow-indigo-500/10">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getSubjectBadgeStyle(course.subject)}">
+                        ${escapeHtml(course.subject)}
+                      </span>
+                      <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(course.level)}</span>
+                    </div>
+                    <h4 class="text-lg font-extrabold text-white group-hover:text-indigo-200 transition mb-2.5 leading-snug">
+                      ${escapeHtml(course.title)}
+                    </h4>
+                    <p class="text-xs sm:text-sm text-slate-400 leading-relaxed mb-5">
+                      ${escapeHtml(course.description)}
+                    </p>
+                  </div>
+
+                  <div class="space-y-3 pt-4 border-t border-slate-800/90">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="text-slate-400">${course.lessons.length} Lessons • ${doneCount} Completed</span>
+                      <span class="text-indigo-400 group-hover:translate-x-0.5 transition-transform font-bold">Start Learning →</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const root = document.getElementById('app-root');
+      if (state.mode === 'admin') {
+        root.innerHTML = renderAdminView();
+        return;
+      }
+      if (state.selectedCourseId) {
+        const course = state.courses.find(c => c.id === state.selectedCourseId);
+        if (course) {
+          root.innerHTML = renderCourseDetailView(course);
+          return;
+        }
+      }
+      root.innerHTML = renderCatalogView();
+    }
+
+    // Initialize Portal
+    loadState();
+    render();
+  </script>
+</body>
+</html>
