@@ -1,0 +1,1 @@
+educational thing which helps actually for understanding students in a very greater wave where superheroes explain science math and all subjects which is fun for all the people who are interested in the subject but wanted learn it good
